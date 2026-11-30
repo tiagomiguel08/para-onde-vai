@@ -28,3 +28,6 @@ Abra um evento da Agenda ou um teste escolar já guardado e toque em «Adicionar
 
 ## Versão 4.3
 - Mais → Área privada: notas protegidas por palavra-passe (cifradas no telemóvel antes de irem para a base de dados). Cada pessoa usa a sua palavra-passe. Sem recuperação se se esquecer.
+
+## Versão 4.4
+- O código da família aparece escondido (bolinhas) ao entrar e em Definições, com botão Mostrar/Ocultar. O link de partilha também fica escondido, mas o botão Copiar continua a copiá-lo inteiro.

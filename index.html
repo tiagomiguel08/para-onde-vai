@@ -277,7 +277,7 @@ const COLS=["expenses","recurring","events","cars","carlog","shopping","goals","
 
 const st={db:null,fs:null,code:null,setup:null,d:{expenses:[],recurring:[],events:[],cars:[],carlog:[],shopping:[],goals:[],tests:[]},
   config:null,loaded:{},timedOut:false,tab:"resumo",chartWho:"all",chartMode:"split",month:todayISO().slice(0,7),filter:"all",q:"",
-  weekStart:mondayOf(todayISO()),agWho:"all",agPay:false,tsWho:"all",agView:"week",agDay:todayISO(),agMonth:todayISO().slice(0,7),chartType:"bars",tsMonth:todayISO().slice(0,7),carSel:null,installEv:null,choice:[],busy:false};
+  weekStart:mondayOf(todayISO()),agWho:"all",agPay:false,tsWho:"all",agView:"week",agDay:todayISO(),agMonth:todayISO().slice(0,7),showCode:false,chartType:"bars",tsMonth:todayISO().slice(0,7),carSel:null,installEv:null,choice:[],busy:false};
 const D=n=>st.d[n];
 const cfg=()=>{const c=st.config;return (c&&Array.isArray(c.sections)&&c.sections.length&&Array.isArray(c.categories))?c:DEFAULT_CFG};
 const budgets=()=>cfg().budgets||{};
@@ -632,8 +632,8 @@ function viewDefs(){
   const link=location.origin+location.pathname+"#c="+(st.code||"");
   return subHead("Definições")+'<p class="info">As secções dizem de quem é a despesa. Toque na bolinha para mudar a cor. No campo à direita pode pôr um <b>orçamento mensal</b> (opcional): no Resumo aparece uma barra a mostrar quanto já gastaram.</p>'+
     '<h2>Secções</h2>'+editList("sections",c.sections)+'<h2>Categorias</h2>'+editList("categories",c.categories)+
-    '<h2>Partilhar com a família</h2><p class="info">Quem tiver este link vê e altera todos os gastos. Envie-o só à família.</p><div class="add"><input type="text" id="sharelink" readonly value="'+esc(link)+'" aria-label="Link da família"><button class="btn pri" id="copylink">Copiar</button></div>'+
-    '<p class="info" style="margin-top:10px">Código da família (se a aplicação o pedir): <b class="code">'+esc(st.code||"")+'</b></p>'+
+    '<h2>Partilhar com a família</h2><p class="info">Quem tiver este link vê e altera todos os gastos. Envie-o só à família.</p><div class="add"><input type="'+(st.showCode?"text":"password")+'" id="sharelink" readonly value="'+esc(link)+'" aria-label="Link da família"><button class="btn pri" id="copylink">Copiar</button></div>'+
+    '<p class="info" style="margin-top:10px">Código da família (se a aplicação o pedir): <b class="code">'+(st.showCode?esc(st.code||""):"••••••••••••")+'</b> <button class="btn sm" data-showcode="1">'+(st.showCode?"Ocultar":"Mostrar")+'</button></p>'+
     '<h2>Instalar no telemóvel</h2>'+(st.installEv?'<div class="btnrow"><button class="btn pri" data-install="1">Instalar a aplicação</button></div>':'')+'<p class="info"><b>Android (Chrome):</b> menu ⋮ e «Instalar aplicação» (ou «Adicionar ao ecrã principal»).<br><b>iPhone (Safari):</b> botão de partilhar e «Adicionar ao ecrã principal». No iPhone pode ser preciso escrever o código acima na primeira vez.</p>'+
     '<h2>Exportar</h2><div class="btnrow"><button class="btn" data-export="1">Exportar para Excel (CSV)</button></div><p class="info">Todas as despesas, com as fixas já contadas até hoje.</p>';
 }
@@ -785,7 +785,7 @@ function render(){
   document.querySelector(".nav").hidden=!!st.setup;
   if(st.setup){
     if(st.setup==="config")v.innerHTML='<div class="empty"><strong>Falta ligar a base de dados</strong>Abra o ficheiro config.js e cole lá os dados do seu projeto Firebase.</div>';
-    else v.innerHTML='<div class="card" style="padding:18px 16px;margin-top:10px"><h3 style="font-family:var(--font-display);margin:0 0 6px">Código da família</h3><p class="info">Escreva o código que recebeu, ou crie um novo se é o primeiro a usar. Quem tiver o mesmo código vê e anota os mesmos gastos.</p><label for="code-in">Código (8 a 64 letras ou números)</label><input type="text" id="code-in" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="actions" style="margin-top:14px"><button class="btn" id="code-new">Criar código novo</button><span class="grow"></span><button class="btn pri" id="code-go">Entrar</button></div></div>';
+    else v.innerHTML='<div class="card" style="padding:18px 16px;margin-top:10px"><h3 style="font-family:var(--font-display);margin:0 0 6px">Código da família</h3><p class="info">Escreva o código que recebeu, ou crie um novo se é o primeiro a usar. Quem tiver o mesmo código vê e anota os mesmos gastos.</p><label for="code-in">Código (8 a 64 letras ou números)</label><input type="password" id="code-in" autocomplete="off" autocapitalize="off" spellcheck="false"><label class="check" style="margin-top:8px"><input type="checkbox" id="code-show">Mostrar o código</label><div class="actions" style="margin-top:14px"><button class="btn" id="code-new">Criar código novo</button><span class="grow"></span><button class="btn pri" id="code-go">Entrar</button></div></div>';
     return;
   }
   let pre=statusBar();
@@ -1098,8 +1098,9 @@ document.addEventListener("click",e=>{
   if(t.id==="f-cancel"){closeForm();return}
   if(t.id==="f-extra"){const ex=st.extra;closeForm();if(ex)ex.fn();return}
   if(t.id==="fab"){fabAction();return}
-  if(t.id==="code-new"){$("#code-in").value=randCode();return}
+  if(t.id==="code-new"){const ci=$("#code-in");ci.value=randCode();ci.type="text";const cs=$("#code-show");if(cs)cs.checked=true;toast("Anote este código: é preciso para entrar noutros telemóveis");return}
   if(t.id==="code-go"){const cc=$("#code-in").value.trim();if(!/^[A-Za-z0-9_-]{8,64}$/.test(cc)){toast("O código tem de ter 8 a 64 letras ou números");return}try{localStorage.setItem("pov-code",cc)}catch(x){}location.hash="c="+cc;location.reload();return}
+  if(ds.showcode){st.showCode=!st.showCode;render();return}
   if(t.id==="copylink"){const inp=$("#sharelink");inp.select();try{navigator.clipboard.writeText(inp.value).then(()=>toast("Link copiado"),()=>toast("Selecione e copie o link"))}catch(x){toast("Selecione e copie o link")}return}
   if(ds.tab){st.tab=ds.tab;render();window.scrollTo(0,0);return}
   if(ds.go){st.tab=ds.go;if(ds.car)st.carSel=ds.car;render();window.scrollTo(0,0);return}
@@ -1290,6 +1291,7 @@ document.addEventListener("visibilitychange",()=>{
   else if(V.key&&V.hiddenAt&&Date.now()-V.hiddenAt>60*1000)vLock("Bloqueado: esteve fora da aplicação.");
 });
 
+document.addEventListener("change",e=>{if(e.target.id==="code-show"){const i=$("#code-in");if(i)i.type=e.target.checked?"text":"password"}});
 start();
 })();
 </script>
