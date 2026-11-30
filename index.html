@@ -787,7 +787,7 @@ function render(){
   document.querySelector(".nav").hidden=!!st.setup;
   if(st.setup){
     if(st.setup==="config")v.innerHTML='<div class="empty"><strong>Falta ligar a base de dados</strong>Abra o ficheiro config.js e cole lá os dados do seu projeto Firebase.</div>';
-    else v.innerHTML='<div class="card" style="padding:18px 16px;margin-top:10px"><h3 style="font-family:var(--font-display);margin:0 0 6px">Código da família</h3><p class="info">Escreva o código que recebeu, ou crie um novo se é o primeiro a usar. Quem tiver o mesmo código vê e anota os mesmos gastos.</p><label for="code-in">Código (8 a 64 letras ou números)</label><input type="password" id="code-in" autocomplete="off" autocapitalize="off" spellcheck="false"><label class="check" style="margin-top:8px"><input type="checkbox" id="code-show">Mostrar o código</label><div class="actions" style="margin-top:14px"><button class="btn" id="code-new">Criar código novo</button><span class="grow"></span><button class="btn pri" id="code-go">Entrar</button></div></div>';
+    else v.innerHTML='<div class="card" style="padding:18px 16px;margin-top:10px"><h3 style="font-family:var(--font-display);margin:0 0 6px">Código da família</h3><p class="info">Escreva o código que recebeu, ou crie um novo se é o primeiro a usar. Quem tiver o mesmo código vê e anota os mesmos gastos.</p><label for="code-in">Código (6 a 64 letras ou números)</label><p class="hint" style="margin:4px 0 0">Códigos curtos, como 6 números, são fáceis de adivinhar. Quanto mais longo e misturado com letras, mais segura fica a informação da família.</p><input type="password" id="code-in" autocomplete="off" autocapitalize="off" spellcheck="false"><label class="check" style="margin-top:8px"><input type="checkbox" id="code-show">Mostrar o código</label><div class="actions" style="margin-top:14px"><button class="btn" id="code-new">Criar código novo</button><span class="grow"></span><button class="btn pri" id="code-go">Entrar</button></div></div>';
     return;
   }
   let pre=statusBar();
@@ -1103,7 +1103,7 @@ document.addEventListener("click",e=>{
   if(t.id==="f-extra"){const ex=st.extra;closeForm();if(ex)ex.fn();return}
   if(t.id==="fab"){fabAction();return}
   if(t.id==="code-new"){const ci=$("#code-in");ci.value=randCode();ci.type="text";const cs=$("#code-show");if(cs)cs.checked=true;toast("Anote este código: é preciso para entrar noutros telemóveis");return}
-  if(t.id==="code-go"){const cc=$("#code-in").value.trim();if(!/^[A-Za-z0-9_-]{8,64}$/.test(cc)){toast("O código tem de ter 8 a 64 letras ou números");return}try{localStorage.setItem("pov-code",cc)}catch(x){}location.hash="c="+cc;location.reload();return}
+  if(t.id==="code-go"){const cc=$("#code-in").value.trim();if(!/^[A-Za-z0-9_-]{6,64}$/.test(cc)){toast("O código tem de ter 6 a 64 letras ou números");return}try{localStorage.setItem("pov-code",cc)}catch(x){}location.hash="c="+cc;location.reload();return}
   if(ds.showcode){st.showCode=!st.showCode;render();return}
   if(t.id==="copylink"){const inp=$("#sharelink");inp.select();try{navigator.clipboard.writeText(inp.value).then(()=>toast("Link copiado"),()=>toast("Selecione e copie o link"))}catch(x){toast("Selecione e copie o link")}return}
   if(ds.tab){st.tab=ds.tab;render();window.scrollTo(0,0);return}
@@ -1181,7 +1181,7 @@ async function start(){
   const fbc=window.FIREBASE_CONFIG;
   if(!fbc||!fbc.projectId||/COLE/i.test(fbc.apiKey||"")||/COLE/i.test(fbc.projectId||"")){st.setup="config";render();return}
   if(typeof firebase==="undefined"){st.db=null;render();return}
-  const m=location.hash.match(/c=([A-Za-z0-9_-]{8,64})/);
+  const m=location.hash.match(/c=([A-Za-z0-9_-]{6,64})/);
   let code=m?m[1]:null;
   if(code){try{localStorage.setItem("pov-code",code)}catch(e){}}
   else{try{code=localStorage.getItem("pov-code")}catch(e){}}
@@ -1310,7 +1310,7 @@ async function vOpen(pw,create,pw2){
     const k=await vDerive(pw),ref=st.db.collection("vaults").doc(k.id);
     let snap=await ref.get();
     if(!snap.exists){
-      if(!create){V.msg="Não há nenhuma área privada com esta palavra-passe. Confirme a palavra-passe, ou crie uma nova.";V.busy=false;render();return}
+      if(!create){V.msg="Não há nenhuma área privada com esta palavra-passe. Se é a primeira vez, use «Criar área privada» mais abaixo e repita a palavra-passe. Se já criou, confirme a palavra-passe.";V.busy=false;render();return}
       const iv=crypto.getRandomValues(new Uint8Array(12));
       const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k.key,venc.encode(JSON.stringify({ok:1})));
       ref.set({iv:vb64(iv),ct:vb64(new Uint8Array(ct)),at:Date.now()}).catch(wfail);
@@ -1324,7 +1324,7 @@ function viewPrivado(){
     return h+'<div class="card" style="padding:16px"><p class="info" style="margin-top:0">Notas só suas, protegidas por uma palavra-passe que só você sabe. Ficam <b>cifradas</b>: sem a palavra-passe, nem a família nem quem gere a aplicação as consegue ler. Quanto mais longa a palavra-passe, mais segura.</p>'+
       '<label for="v-pw">Palavra-passe</label><input type="password" id="v-pw" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100">'+
       '<div class="btnrow" style="margin-top:12px"><button class="btn pri" data-vopen="1"'+(V.busy?" disabled":"")+'>Abrir</button></div>'+
-      '<h2 style="margin-top:18px">Primeira vez?</h2><label for="v-pw2">Repita a palavra-passe para criar</label><input type="password" id="v-pw2" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100">'+
+      '<h2 style="margin-top:18px">Primeira vez? Crie aqui</h2><label for="v-pw2">Repita a palavra-passe para criar</label><input type="password" id="v-pw2" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100">'+
       '<div class="btnrow" style="margin-top:12px"><button class="btn" data-vcreate="1"'+(V.busy?" disabled":"")+'>Criar área privada</button></div>'+
       '<p class="err" role="status" style="min-height:1.2em">'+esc(V.msg)+'</p>'+
       '<p class="info"><b>Atenção:</b> se esquecer a palavra-passe, as notas <b>não se podem recuperar</b>. Cada pessoa usa a sua palavra-passe e vê só as suas notas.</p></div>';

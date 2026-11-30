@@ -36,3 +36,7 @@ Abra um evento da Agenda ou um teste escolar já guardado e toque em «Adicionar
 - O botão + passa a ter «Despesa | Rendimento» no topo.
 - Mais → Rendimentos: recebido, gasto e sobra por mês e por pessoa; salários únicos ou mensais; botão para poupar a sobra numa meta.
 - Resumo: linha com os rendimentos e a sobra do mês.
+
+## Versão 4.6
+- O código da família passa a aceitar 6 ou mais caracteres (letras e números), com aviso de que códigos curtos são fáceis de adivinhar.
+- Área privada: mensagem mais clara quando ainda não existe («Primeira vez? Crie aqui»).
