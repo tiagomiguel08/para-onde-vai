@@ -25,3 +25,6 @@ Abra um evento da Agenda ou um teste escolar já guardado e toque em «Adicionar
 - Lista de compras: botão × para remover um item.
 - Resumo: gráfico de linhas do mês (Linhas · mês), um traço por pessoa, a subir ao longo dos dias.
 - Lembretes dos carros: opção «Repete todos os anos» e botão para adicionar ao calendário.
+
+## Versão 4.3
+- Mais → Área privada: notas protegidas por palavra-passe (cifradas no telemóvel antes de irem para a base de dados). Cada pessoa usa a sua palavra-passe. Sem recuperação se se esquecer.

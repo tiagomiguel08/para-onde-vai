@@ -386,6 +386,7 @@ function barList(rows,total){
     return '<div class="bar-row"><div class="bar-head"><span class="n">'+esc(r.name)+'</span><span class="v">'+val+'</span></div><div class="track"><div class="fill" style="width:'+pct.toFixed(1)+'%;background:'+(over?'var(--warn)':r.color)+'"></div></div></div>';
   }).join("")+'</div>';
 }
+let LC=null;
 function lineChart(key,who,joint){
   const pp=parts(key+"-01"),n=dim(pp.y,pp.m),t=todayISO(),cur=key===t.slice(0,7);
   const last=(!cur)?n:parts(t).d;
@@ -410,7 +411,9 @@ function lineChart(key,who,joint){
     let p="";for(let d=1;d<=last;d++)p+=(d===1?"M":"L")+X(d).toFixed(1)+" "+Y(s.cum[d]).toFixed(1);
     svg+='<path d="'+p+'" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" style="stroke:'+s.color+'"/><circle cx="'+X(last).toFixed(1)+'" cy="'+Y(s.total).toFixed(1)+'" r="3.5" style="fill:'+s.color+'"/>';
   });
-  return '<div class="card" style="padding:12px 10px"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Gasto acumulado ao longo do mês" style="display:block">'+svg+'</svg><div class="legend" style="padding:6px 6px 2px">'+series.map(s=>'<span><i class="dot" style="background:'+s.color+'"></i>'+esc(s.name)+' <b>'+money(s.total)+'</b></span>').join("")+'</div></div><p class="info" style="margin-top:8px">Cada linha sobe com o que a pessoa gasta ao longo dos dias. Muda de mês nas setas lá em cima.</p>';
+  LC={key,n,last,W,H,L,T,pw,ph,series};
+  svg+='<rect id="lc-hit" x="0" y="0" width="'+W+'" height="'+(T+ph+6)+'" fill="transparent" style="touch-action:pan-y;cursor:crosshair"/><g id="lc-g" pointer-events="none"></g>';
+  return '<div class="card" style="padding:12px 10px"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Gasto acumulado ao longo do mês. Passe o rato ou toque para ver os valores de cada dia." style="display:block">'+svg+'</svg><div class="legend" style="padding:6px 6px 2px">'+series.map(s=>'<span><i class="dot" style="background:'+s.color+'"></i>'+esc(s.name)+' <b>'+money(s.total)+'</b></span>').join("")+'</div></div><p class="info" style="margin-top:8px">Cada linha sobe com o que a pessoa gasta ao longo dos dias. Passa o rato ou toca no gráfico para ver o montante de cada dia. Muda de mês nas setas lá em cima.</p>';
 }
 function chartCard(){
   const lines=st.chartType==="lines";
@@ -613,6 +616,7 @@ function viewMais(){
     mi("carros",'<path d="M5 16l1.5-5a2 2 0 0 1 1.9-1.4h7.2a2 2 0 0 1 1.9 1.4L19 16M4 16h16v3H4zM7 19v1.5M17 19v1.5"/><circle cx="8" cy="16" r=".6"/><circle cx="16" cy="16" r=".6"/>',"Carros",cN?cN+(cN>1?" carros":" carro"):"Abastecimentos e prazos")+
     mi("compras",'<path d="M4 5h2l2 11h10l2-8H7"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/>',"Lista de compras",shopN?shopN+" por comprar":"Tudo comprado")+
     mi("metas",'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',"Metas de poupança",gN?gN+(gN>1?" metas":" meta"):"Férias, fundo de emergência")+
+    mi("privado",'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',"Área privada","Notas com palavra-passe")+
     mi("defs",'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',"Definições","Pessoas, categorias, orçamentos")+
   '</div>';
 }
@@ -767,7 +771,7 @@ function addTestToCalendar(t){
 }
 
 /* ---------- ecrã principal ---------- */
-const SUB=["fixas","carros","compras","metas","testes","defs"];
+const SUB=["fixas","carros","compras","metas","testes","privado","defs"];
 function statusBar(){
   const n=pendingCount();
   if(!navigator.onLine)return '<div class="status off">Sem internet. Pode continuar a anotar: fica guardado no telemóvel e é enviado quando houver rede.'+(n?' ('+n+' por enviar)':'')+'</div>';
@@ -787,7 +791,7 @@ function render(){
   let pre=statusBar();
   if(!st.db)pre+='<div class="notice">Sem ligação à base de dados. Verifique a internet e o ficheiro config.js.</div>';
   if(st.db&&!coreLoaded()){v.innerHTML=pre+'<div class="empty"><strong>'+(st.timedOut?"Sem resposta dos dados":"A carregar…")+'</strong>'+(st.timedOut?"Verifique a ligação à internet. Os dados aparecem assim que a ligação voltar.":"")+'</div>';return}
-  const views={resumo:viewResumo,despesas:viewDespesas,agenda:viewAgenda,mais:viewMais,fixas:viewFixas,carros:viewCarros,compras:viewCompras,metas:viewMetas,testes:viewTestes,defs:viewDefs};
+  const views={resumo:viewResumo,despesas:viewDespesas,agenda:viewAgenda,mais:viewMais,fixas:viewFixas,carros:viewCarros,compras:viewCompras,metas:viewMetas,testes:viewTestes,privado:viewPrivado,defs:viewDefs};
   v.innerHTML=pre+(views[st.tab]||viewResumo)();
 }
 function renderSoft(){const a=document.activeElement;if(a&&a.closest&&a.closest("#view")&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"))return;render()}
@@ -800,6 +804,7 @@ function fieldHtml(f){
   if(f.t==="check")return '<label class="check"><input type="checkbox" id="'+id+'"'+(f.v?" checked":"")+'>'+esc(f.l)+'</label>';
   let c='<label for="'+id+'">'+esc(f.l)+'</label>';
   if(f.t==="select")c+='<select id="'+id+'">'+f.o.map(x=>'<option value="'+esc(x[0])+'"'+(String(x[0])===String(f.v)?" selected":"")+'>'+esc(x[1])+'</option>').join("")+'</select>';
+  else if(f.t==="big")c+='<textarea id="'+id+'" rows="10" maxlength="20000" placeholder="'+esc(f.p||"")+'">'+esc(v)+'</textarea>';
   else if(f.t==="area")c+='<textarea id="'+id+'" rows="2" maxlength="300" placeholder="'+esc(f.p||"")+'">'+esc(v)+'</textarea>';
   else{
     const typ=f.t==="date"?"date":f.t==="time"?"time":"text",im=(f.t==="money"||f.t==="dec")?' inputmode="decimal"':f.t==="int"?' inputmode="numeric"':"";
@@ -1047,6 +1052,25 @@ function openMove(g,sign){
     }});
 }
 
+/* ---------- gráfico de linhas: valores ao passar o rato / tocar ---------- */
+function lcShow(e){
+  const hit=e.target;if(!hit||hit.id!=="lc-hit"||!LC)return;
+  const svg=hit.ownerSVGElement,g=svg&&svg.querySelector("#lc-g");if(!g)return;
+  const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*LC.W;
+  let d=Math.round((x-LC.L)/LC.pw*(LC.n-1))+1;d=Math.max(1,Math.min(LC.last,d));
+  const px=LC.L+(d-1)/(LC.n-1)*LC.pw,iso=LC.key+"-"+pad(d);
+  const rows=LC.series.map(s=>({name:s.name,color:s.color,v:s.cum[d]})).sort((a,b)=>b.v-a.v);
+  const bw=140,bh=26+rows.length*15,bx=px>LC.W/2?px-bw-8:px+8,by=LC.T+2;
+  let h='<line x1="'+px.toFixed(1)+'" x2="'+px.toFixed(1)+'" y1="'+LC.T+'" y2="'+(LC.T+LC.ph)+'" style="stroke:var(--muted)" stroke-width="1"/>';
+  LC.series.forEach(s=>{const y=LC.T+LC.ph*(1-s.cum[d]/(Math.max.apply(null,LC.series.map(z=>z.total))*1.08));h+='<circle cx="'+px.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="4" style="fill:'+s.color+';stroke:var(--surface)" stroke-width="1.5"/>'});
+  h+='<rect x="'+bx.toFixed(1)+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="8" style="fill:var(--surface);stroke:var(--line)"/><text x="'+(bx+10).toFixed(1)+'" y="'+(by+16)+'" font-size="11" font-weight="700" style="fill:var(--fg)">Dia '+fmtDM(iso)+'</text>';
+  rows.forEach((s,i)=>{const y=by+32+i*15;h+='<circle cx="'+(bx+14).toFixed(1)+'" cy="'+(y-3.5)+'" r="3.5" style="fill:'+s.color+'"/><text x="'+(bx+23).toFixed(1)+'" y="'+y+'" font-size="10.5" style="fill:var(--fg)">'+esc(s.name.length>9?s.name.slice(0,9)+"…":s.name)+'</text><text x="'+(bx+bw-8).toFixed(1)+'" y="'+y+'" font-size="10.5" font-weight="700" text-anchor="end" style="fill:var(--fg)">'+esc(eur.format(s.v/100))+'</text>'});
+  g.innerHTML=h;
+}
+document.addEventListener("pointermove",lcShow);
+document.addEventListener("pointerdown",lcShow);
+document.addEventListener("pointerout",e=>{if(e.pointerType==="mouse"&&e.target&&e.target.id==="lc-hit"){const g=e.target.ownerSVGElement.querySelector("#lc-g");if(g)g.innerHTML=""}});
+
 /* ---------- eventos de clique ---------- */
 const fabAction=()=>{
   switch(st.tab){
@@ -1056,6 +1080,7 @@ const fabAction=()=>{
     case "metas":openGoal(null);break;
     case "testes":openTest(null,{person:st.tsWho==="all"?null:st.tsWho});break;
     case "fixas":openForm("r",null);break;
+    case "privado":if(V.key)openNote(null);break;
     default:openForm("e",null);
   }
 };
@@ -1162,7 +1187,7 @@ async function start(){
   try{await Promise.race([fs.enablePersistence({synchronizeTabs:true}),new Promise(r=>setTimeout(r,3000))])}catch(e){}
   const base="families/"+code;
   st.db={
-    collection:n=>{const c=fs.collection(base+"/"+n);return {doc:id=>id?c.doc(id):c.doc(),onSnapshot:(cb,er)=>c.onSnapshot({includeMetadataChanges:true},cb,er)}},
+    collection:n=>{const c=fs.collection(base+"/"+n);return {doc:id=>id?c.doc(id):c.doc(),where:(f,o,v)=>({onSnapshot:(cb,er)=>c.where(f,o,v).onSnapshot({includeMetadataChanges:true},cb,er)}),onSnapshot:(cb,er)=>c.onSnapshot({includeMetadataChanges:true},cb,er)}},
     doc:p=>{const d=fs.doc(base+"/"+p);return {set:x=>d.set(x),update:x=>d.update(x),delete:()=>d.delete(),onSnapshot:(cb,er)=>d.onSnapshot({includeMetadataChanges:true},cb,er)}}
   };
   const timer=setTimeout(()=>{if(!coreLoaded())snapErr()},10000);
@@ -1171,6 +1196,100 @@ async function start(){
   st.db.doc("config/main").onSnapshot(s=>{st.config=s.exists?s.data():null;st.loaded.config=true;done();renderSoft()},snapErr);
   render();
 }
+/* ---------- área privada: notas protegidas por palavra-passe ---------- */
+const V={id:null,key:null,notes:[],unsub:null,seq:0,last:0,msg:"",busy:false,q:"",timer:null,hiddenAt:0};
+const venc=new TextEncoder(),vdec=new TextDecoder();
+const vb64=u=>{let s="";for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)};
+const vunb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const vOK=()=>!!(window.crypto&&crypto.subtle);
+async function vDerive(pw){
+  const base=await crypto.subtle.importKey("raw",venc.encode(pw),"PBKDF2",false,["deriveBits"]);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:venc.encode("pov-vault|"+(st.code||"")),iterations:250000,hash:"SHA-256"},base,384));
+  const key=await crypto.subtle.importKey("raw",bits.slice(0,32),"AES-GCM",false,["encrypt","decrypt"]);
+  return {key,id:Array.from(bits.slice(32,48),x=>x.toString(16).padStart(2,"0")).join("")};
+}
+async function vEnc(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},V.key,venc.encode(JSON.stringify(obj)));return {iv:vb64(iv),ct:vb64(new Uint8Array(ct))}}
+async function vDec(d,key){return JSON.parse(vdec.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:vunb64(d.iv)},key||V.key,vunb64(d.ct))))}
+function vLock(msg){
+  if(V.unsub){try{V.unsub()}catch(e){}}
+  V.id=null;V.key=null;V.notes=[];V.unsub=null;V.q="";V.seq++;V.msg=msg||"";clearTimeout(V.timer);
+  if(st.tab==="privado"){closeForm();render()}
+}
+function vBump(){clearTimeout(V.timer);if(V.key)V.timer=setTimeout(()=>vLock("Bloqueado por inatividade."),5*60*1000)}
+function vSub(){
+  const my=++V.seq;
+  V.unsub=st.db.collection("vnotes").where("v","==",V.id).onSnapshot(async s=>{
+    const docs=s.docs.map(d=>({id:d.id,pending:d.metadata&&d.metadata.hasPendingWrites,raw:d.data()}));
+    const out=[];
+    for(const d of docs){try{const o=await vDec(d.raw);out.push({id:d.id,title:o.t||"",text:o.x||"",at:d.raw.at||0,pending:d.pending})}catch(e){}}
+    if(my!==V.seq||!V.key)return;
+    V.notes=out.sort((a,b)=>b.at-a.at);renderSoft();
+  },()=>{});
+}
+async function vOpen(pw,create,pw2){
+  if(V.busy)return;
+  if(!vOK()){V.msg="Este navegador não permite a área privada. Use o Chrome ou o Safari atualizado, com o endereço seguro (https).";render();return}
+  if(pw.length<6){V.msg="Escolha uma palavra-passe com pelo menos 6 caracteres.";render();return}
+  if(create&&pw!==pw2){V.msg="As duas palavras-passe não são iguais.";render();return}
+  V.busy=true;V.msg="A abrir…";render();
+  try{
+    const k=await vDerive(pw),ref=st.db.collection("vaults").doc(k.id);
+    let snap=await ref.get();
+    if(!snap.exists){
+      if(!create){V.msg="Não há nenhuma área privada com esta palavra-passe. Confirme a palavra-passe, ou crie uma nova.";V.busy=false;render();return}
+      const iv=crypto.getRandomValues(new Uint8Array(12));
+      const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k.key,venc.encode(JSON.stringify({ok:1})));
+      ref.set({iv:vb64(iv),ct:vb64(new Uint8Array(ct)),at:Date.now()}).catch(wfail);
+    }else{await vDec(snap.data(),k.key)}
+    V.id=k.id;V.key=k.key;V.msg="";V.busy=false;vSub();vBump();render();
+  }catch(e){V.busy=false;V.msg=navigator.onLine?"Não foi possível abrir. Tente outra vez.":"Sem internet. Para abrir pela primeira vez neste telemóvel é preciso rede.";render()}
+}
+function viewPrivado(){
+  let h=subHead("Área privada");
+  if(!V.key){
+    return h+'<div class="card" style="padding:16px"><p class="info" style="margin-top:0">Notas só suas, protegidas por uma palavra-passe que só você sabe. Ficam <b>cifradas</b>: sem a palavra-passe, nem a família nem quem gere a aplicação as consegue ler. Quanto mais longa a palavra-passe, mais segura.</p>'+
+      '<label for="v-pw">Palavra-passe</label><input type="password" id="v-pw" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100">'+
+      '<div class="btnrow" style="margin-top:12px"><button class="btn pri" data-vopen="1"'+(V.busy?" disabled":"")+'>Abrir</button></div>'+
+      '<h2 style="margin-top:18px">Primeira vez?</h2><label for="v-pw2">Repita a palavra-passe para criar</label><input type="password" id="v-pw2" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100">'+
+      '<div class="btnrow" style="margin-top:12px"><button class="btn" data-vcreate="1"'+(V.busy?" disabled":"")+'>Criar área privada</button></div>'+
+      '<p class="err" role="status" style="min-height:1.2em">'+esc(V.msg)+'</p>'+
+      '<p class="info"><b>Atenção:</b> se esquecer a palavra-passe, as notas <b>não se podem recuperar</b>. Cada pessoa usa a sua palavra-passe e vê só as suas notas.</p></div>';
+  }
+  const q=norm(V.q),list=V.notes.filter(n=>!q||norm(n.title+" "+n.text).indexOf(q)>=0);
+  h+='<div class="btnrow" style="margin-top:0"><button class="btn sm" data-vlock="1">Bloquear</button></div>';
+  h+='<input type="search" id="v-q" class="srch" placeholder="Pesquisar nas notas" value="'+esc(V.q)+'" autocomplete="off" aria-label="Pesquisar nas notas">';
+  if(!V.notes.length)return h+'<div class="empty"><strong>Ainda não há notas</strong>Toque no + para escrever a primeira.</div>';
+  if(!list.length)return h+'<div class="nod">Nada encontrado</div>';
+  return h+'<div class="rows">'+list.map(n=>'<button class="row" data-vnote="'+esc(n.id)+'"><span class="t"><span class="d">'+esc(n.title||"Sem título")+(n.pending?'<span class="tag w">a enviar</span>':'')+'</span><br><span class="m">'+esc((n.text||"").replace(/\s+/g," ").slice(0,90))+'</span></span><span class="a" style="font-size:12px;color:var(--muted);font-weight:500">'+(n.at?fmtDM(new Date(n.at).getFullYear()+"-"+pad(new Date(n.at).getMonth()+1)+"-"+pad(new Date(n.at).getDate())):"")+'</span></button>').join("")+'</div>';
+}
+function openNote(n){
+  showSheet({title:n?"Editar nota":"Nova nota",
+    fields:[{k:"title",l:"Título",t:"text",v:n?n.title:"",p:"ex.: Ideias, Prendas, Códigos"},{k:"text",l:"Nota",t:"big",v:n?n.text:"",p:"Escreva aqui…"}],
+    onDelete:n?()=>{st.db.collection("vnotes").doc(n.id).delete().catch(wfail);toast("Apagada")}:null,
+    onSave:v=>{
+      if(!V.key)return "A área está bloqueada.";
+      if(!v.title&&!v.text)return "Escreva alguma coisa.";
+      const id=n?n.id:st.db.collection("vnotes").doc().id,at=Date.now();
+      vEnc({t:v.title,x:v.text}).then(c=>st.db.collection("vnotes").doc(id).set({v:V.id,iv:c.iv,ct:c.ct,at}).catch(wfail),wfail);
+      toast("Guardada, cifrada");return null;
+    }});
+}
+document.addEventListener("click",e=>{
+  const t=e.target.closest&&e.target.closest("button");if(!t)return;
+  if(V.key)vBump();
+  const ds=t.dataset;
+  if(ds.vopen){const a=$("#v-pw"),b=$("#v-pw2");vOpen(a?a.value:"",false,"");return}
+  if(ds.vcreate){const a=$("#v-pw"),b=$("#v-pw2");vOpen(a?a.value:"",true,b?b.value:"");return}
+  if(ds.vlock){vLock("Bloqueado.");return}
+  if(ds.vnote){const n=V.notes.find(x=>x.id===ds.vnote);if(n)openNote(n);return}
+});
+document.addEventListener("input",e=>{if(V.key)vBump();if(e.target.id==="v-q"){V.q=e.target.value;render();const i=$("#v-q");if(i){i.focus();const l=i.value.length;try{i.setSelectionRange(l,l)}catch(x){}}}});
+document.addEventListener("keydown",e=>{if(V.key)vBump();if(e.key==="Enter"&&e.target.id==="v-pw"&&!V.key){e.preventDefault();vOpen(e.target.value,false,"")}});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)V.hiddenAt=Date.now();
+  else if(V.key&&V.hiddenAt&&Date.now()-V.hiddenAt>60*1000)vLock("Bloqueado: esteve fora da aplicação.");
+});
+
 start();
 })();
 </script>
