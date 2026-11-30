@@ -31,3 +31,8 @@ Abra um evento da Agenda ou um teste escolar já guardado e toque em «Adicionar
 
 ## Versão 4.4
 - O código da família aparece escondido (bolinhas) ao entrar e em Definições, com botão Mostrar/Ocultar. O link de partilha também fica escondido, mas o botão Copiar continua a copiá-lo inteiro.
+
+## Versão 4.5
+- O botão + passa a ter «Despesa | Rendimento» no topo.
+- Mais → Rendimentos: recebido, gasto e sobra por mês e por pessoa; salários únicos ou mensais; botão para poupar a sobra numa meta.
+- Resumo: linha com os rendimentos e a sobra do mês.
